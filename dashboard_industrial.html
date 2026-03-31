@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contrôle Qualité — Eleonetech</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --bg:        #0a0e14;
+    --panel:     #0f1620;
+    --border:    #1a2a3a;
+    --teal:      #00c8a0;
+    --green:     #00e676;
+    --red:       #ff1744;
+    --orange:    #ff9100;
+    --blue:      #00b0ff;
+    --text:      #c8d8e8;
+    --dim:       #4a6070;
+    --glow-g:    0 0 12px #00e67688;
+    --glow-r:    0 0 12px #ff174488;
+    --glow-t:    0 0 12px #00c8a088;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,200,160,0.015) 2px, rgba(0,200,160,0.015) 4px);
+    pointer-events:none; z-index:999;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    background: linear-gradient(90deg, #0a1520, #0f2030, #0a1520);
+    border-bottom: 2px solid var(--teal);
+    box-shadow: 0 2px 20px rgba(0,200,160,0.2);
+  }
+  .logo-area { display:flex; align-items:center; gap:16px; }
+  .logo-text {
+    font-family:'Orbitron', sans-serif;
+    font-size:22px; font-weight:900;
+    color: var(--teal);
+    letter-spacing:3px;
+    text-shadow: var(--glow-t);
+  }
+  .logo-sub { font-size:11px; color:var(--dim); letter-spacing:2px; }
+  .header-center {
+    font-family:'Orbitron', sans-serif;
+    font-size:16px; font-weight:700;
+    color: white;
+    letter-spacing:4px;
+    text-align:center;
+  }
+  .header-right { display:flex; align-items:center; gap:20px; }
+  .clock {
+    font-family:'Share Tech Mono', monospace;
+    font-size:20px; color:var(--teal);
+    text-shadow: var(--glow-t);
+  }
+  .status-dot {
+    width:12px; height:12px; border-radius:50%;
+    background:var(--green);
+    box-shadow: var(--glow-g);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; } 50% { opacity:0.4; }
+  }
+
+  /* ── NAV TABS ── */
+  .nav {
+    display:flex; gap:2px;
+    padding: 8px 24px 0;
+    background: #080c12;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 8px 24px;
+    font-family:'Rajdhani', sans-serif;
+    font-size:13px; font-weight:600;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    cursor:pointer;
+    border:1px solid transparent;
+    border-bottom:none;
+    color: var(--dim);
+    background:transparent;
+    transition:all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .tab.active {
+    color:var(--teal);
+    background: var(--panel);
+    border-color: var(--teal);
+    text-shadow: var(--glow-t);
+  }
+  .tab:hover:not(.active) { color:var(--text); background:#0f1620; }
+
+  /* ── MAIN LAYOUT ── */
+  .main { display:flex; gap:0; height:calc(100vh - 110px); }
+
+  /* ── LEFT PANEL ── */
+  .panel-left {
+    width: 340px; flex-shrink:0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display:flex; flex-direction:column;
+    padding:16px;
+    gap:12px;
+  }
+
+  /* KPI Cards */
+  .kpi-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .kpi {
+    background:#080c12;
+    border:1px solid var(--border);
+    padding:12px 8px;
+    text-align:center;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    position:relative;
+    transition: all 0.3s;
+  }
+  .kpi:hover { border-color: var(--teal); }
+  .kpi-val {
+    font-family:'Orbitron', sans-serif;
+    font-size:28px; font-weight:900;
+    line-height:1;
+    margin-bottom:4px;
+  }
+  .kpi-label { font-size:11px; letter-spacing:2px; color:var(--dim); text-transform:uppercase; }
+  .kpi.total .kpi-val { color:var(--blue); text-shadow:0 0 12px #00b0ff88; }
+  .kpi.ok    .kpi-val { color:var(--green); text-shadow: var(--glow-g); }
+  .kpi.nok   .kpi-val { color:var(--red); text-shadow: var(--glow-r); }
+
+  /* Taux défaut gauge */
+  .gauge-section { background:#080c12; border:1px solid var(--border); padding:14px; }
+  .section-title {
+    font-size:11px; letter-spacing:3px; text-transform:uppercase;
+    color:var(--dim); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-title::after {
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+  .gauge-bar-wrap { position:relative; height:24px; background:#0a0e14; border:1px solid var(--border); }
+  .gauge-bar {
+    height:100%;
+    background: linear-gradient(90deg, var(--green), var(--orange), var(--red));
+    transition: width 1s ease;
+    position:relative;
+  }
+  .gauge-bar::after {
+    content:'';
+    position:absolute; right:0; top:0; bottom:0; width:2px;
+    background:white; box-shadow:0 0 8px white;
+  }
+  .gauge-val {
+    position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    font-family:'Share Tech Mono', monospace;
+    font-size:13px; font-weight:700;
+    color:white;
+  }
+  .gauge-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--dim); margin-top:3px; }
+
+  /* Scan référence */
+  .scan-section { background:#080c12; border:1px solid var(--border); padding:14px; }
+  .scan-display {
+    font-family:'Share Tech Mono', monospace;
+    font-size:14px; color:var(--orange);
+    background:#0a0e14;
+    border:1px solid var(--orange);
+    padding:8px 12px;
+    letter-spacing:2px;
+    margin-top:8px;
+    text-shadow: 0 0 8px #ff910088;
+    min-height:36px;
+  }
+  .scan-time { font-size:10px; color:var(--dim); margin-top:4px; }
+
+  /* Infos système */
+  .sys-info { background:#080c12; border:1px solid var(--border); padding:14px; }
+  .info-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:5px 0;
+    border-bottom:1px solid #111820;
+    font-size:13px;
+  }
+  .info-key { color:var(--dim); letter-spacing:1px; }
+  .info-val { font-family:'Share Tech Mono', monospace; color:var(--teal); font-size:12px; }
+  .badge {
+    font-size:10px; padding:2px 8px;
+    letter-spacing:1px; font-weight:700;
+    text-transform:uppercase;
+  }
+  .badge-ok  { background:#00e67622; color:var(--green); border:1px solid var(--green); }
+  .badge-nok { background:#ff174422; color:var(--red);   border:1px solid var(--red); }
+
+  /* ── CENTER PANEL ── */
+  .panel-center {
+    flex:1;
+    background: var(--bg);
+    display:flex; flex-direction:column;
+    padding:16px;
+    gap:12px;
+    overflow:hidden;
+  }
+
+  /* Pass/Fail banner */
+  .result-banner {
+    padding:16px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    transition: all 0.5s;
+    border:2px solid;
+  }
+  .result-banner.pass {
+    background: linear-gradient(90deg, #002a1a, #001f14);
+    border-color: var(--green);
+    box-shadow: var(--glow-g), inset 0 0 30px rgba(0,230,118,0.05);
+  }
+  .result-banner.fail {
+    background: linear-gradient(90deg, #2a0010, #1f000a);
+    border-color: var(--red);
+    box-shadow: var(--glow-r), inset 0 0 30px rgba(255,23,68,0.05);
+  }
+  .result-banner.wait {
+    background: linear-gradient(90deg, #0a1020, #080e1a);
+    border-color: var(--dim);
+  }
+  .result-text {
+    font-family:'Orbitron', sans-serif;
+    font-size:28px; font-weight:900;
+    letter-spacing:6px;
+  }
+  .result-banner.pass .result-text { color:var(--green); text-shadow:var(--glow-g); }
+  .result-banner.fail .result-text { color:var(--red);   text-shadow:var(--glow-r); }
+  .result-banner.wait .result-text { color:var(--dim); }
+  .result-meta { text-align:right; font-size:12px; color:var(--dim); line-height:1.6; }
+  .result-conf {
+    font-family:'Orbitron', sans-serif;
+    font-size:20px; font-weight:700;
+  }
+  .result-banner.pass .result-conf { color:var(--green); }
+  .result-banner.fail .result-conf { color:var(--red); }
+
+  /* Image zone */
+  .image-zone {
+    flex:1;
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:12px;
+    overflow:hidden;
+  }
+  .img-panel {
+    background:var(--panel);
+    border:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .img-header {
+    padding:8px 14px;
+    background:#080c12;
+    border-bottom:1px solid var(--border);
+    font-size:11px; letter-spacing:3px; text-transform:uppercase;
+    color:var(--dim);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .img-body {
+    flex:1;
+    display:flex; align-items:center; justify-content:center;
+    background:#060a0f;
+    position:relative;
+    overflow:hidden;
+  }
+  .img-placeholder {
+    color:var(--dim); font-size:12px; letter-spacing:2px;
+    text-align:center;
+  }
+  .corner {
+    position:absolute; width:16px; height:16px;
+    border-color:var(--teal); border-style:solid;
+    opacity:0.6;
+  }
+  .corner.tl { top:8px; left:8px; border-width:2px 0 0 2px; }
+  .corner.tr { top:8px; right:8px; border-width:2px 2px 0 0; }
+  .corner.bl { bottom:8px; left:8px; border-width:0 0 2px 2px; }
+  .corner.br { bottom:8px; right:8px; border-width:0 2px 2px 0; }
+
+  /* Steps */
+  .steps-section {
+    background:var(--panel);
+    border:1px solid var(--border);
+    padding:12px 16px;
+  }
+  .steps-grid { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .step {
+    display:flex; align-items:center; gap:6px;
+    font-size:12px; padding:5px 12px;
+    border:1px solid var(--border);
+    background:#080c12;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+  .step.done  { border-color:var(--green); color:var(--green); }
+  .step.fail  { border-color:var(--red);   color:var(--red); }
+  .step.wait  { color:var(--dim); }
+  .step-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .step.done .step-dot  { background:var(--green); box-shadow:var(--glow-g); }
+  .step.fail .step-dot  { background:var(--red);   box-shadow:var(--glow-r); }
+  .step.wait .step-dot  { background:var(--dim); }
+
+  /* ── RIGHT PANEL ── */
+  .panel-right {
+    width:280px; flex-shrink:0;
+    background:var(--panel);
+    border-left:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .history-header {
+    padding:12px 16px;
+    background:#080c12;
+    border-bottom:1px solid var(--border);
+    font-size:11px; letter-spacing:3px; text-transform:uppercase;
+    color:var(--dim);
+  }
+  .history-list { flex:1; overflow-y:auto; }
+  .history-list::-webkit-scrollbar { width:3px; }
+  .history-list::-webkit-scrollbar-track { background:#080c12; }
+  .history-list::-webkit-scrollbar-thumb { background:var(--teal); }
+  .hist-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 16px;
+    border-bottom:1px solid #0f1820;
+    cursor:pointer;
+    transition:background 0.2s;
+    font-size:12px;
+  }
+  .hist-item:hover { background:#0f1a28; }
+  .hist-icon {
+    width:32px; height:32px; flex-shrink:0;
+    border-radius:2px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:900;
+    font-family:'Orbitron', sans-serif;
+  }
+  .hist-icon.ok  { background:#00e67622; color:var(--green); border:1px solid var(--green); }
+  .hist-icon.nok { background:#ff174422; color:var(--red);   border:1px solid var(--red); }
+  .hist-info { flex:1; overflow:hidden; }
+  .hist-ref { font-family:'Share Tech Mono', monospace; color:var(--orange); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hist-time { color:var(--dim); font-size:10px; margin-top:2px; }
+  .hist-conf { font-family:'Share Tech Mono', monospace; font-size:11px; }
+  .hist-conf.ok  { color:var(--green); }
+  .hist-conf.nok { color:var(--red); }
+
+  /* Charts bottom */
+  .chart-section {
+    border-top:1px solid var(--border);
+    padding:12px 16px;
+    background:#080c12;
+  }
+  .mini-chart { height:60px; display:flex; align-items:flex-end; gap:3px; margin-top:8px; }
+  .bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .bar-inner { width:100%; display:flex; flex-direction:column; align-items:center; gap:1px; height:50px; justify-content:flex-end; }
+  .bar-ok  { width:100%; background:var(--green); opacity:0.7; transition:height 1s; }
+  .bar-nok { width:100%; background:var(--red);   opacity:0.7; transition:height 1s; }
+  .bar-label { font-size:9px; color:var(--dim); }
+
+  /* Boutons action */
+  .action-bar {
+    display:flex; gap:8px;
+    padding:10px 16px;
+    background:#080c12;
+    border-top:1px solid var(--border);
+  }
+  .btn {
+    flex:1; padding:10px 8px;
+    font-family:'Rajdhani', sans-serif;
+    font-size:12px; font-weight:700;
+    letter-spacing:2px; text-transform:uppercase;
+    cursor:pointer; border:1px solid;
+    transition:all 0.2s;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+    background:transparent;
+  }
+  .btn-start { border-color:var(--green); color:var(--green); }
+  .btn-start:hover { background:#00e67622; box-shadow:var(--glow-g); }
+  .btn-stop  { border-color:var(--red);   color:var(--red); }
+  .btn-stop:hover  { background:#ff174422; box-shadow:var(--glow-r); }
+  .btn-reset { border-color:var(--dim);   color:var(--dim); }
+  .btn-reset:hover { border-color:var(--text); color:var(--text); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo-area">
+    <div>
+      <div class="logo-text">ELEONETECH</div>
+      <div class="logo-sub">A ONETECH COMPANY</div>
+    </div>
+  </div>
+  <div class="header-center">
+    SYSTÈME DE CONTRÔLE QUALITÉ<br>
+    <span style="font-size:11px;color:var(--dim);letter-spacing:2px;">AFFICHEURS 7-SEGMENTS — CNN v1.0</span>
+  </div>
+  <div class="header-right">
+    <div style="text-align:right">
+      <div class="clock" id="clock">--:--:--</div>
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;" id="datedisp">--/--/----</div>
+    </div>
+    <div class="status-dot"></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="nav">
+  <div class="tab active" onclick="setTab(this)">⬡ Production</div>
+  <div class="tab" onclick="setTab(this)">◈ Dashboard</div>
+  <div class="tab" onclick="setTab(this)">≡ Historique</div>
+  <div class="tab" onclick="setTab(this)">⚙ Paramètres</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT -->
+  <div class="panel-left">
+
+    <!-- KPIs -->
+    <div>
+      <div class="section-title">Compteurs session</div>
+      <div class="kpi-grid">
+        <div class="kpi total">
+          <div class="kpi-val" id="kpi-total">0</div>
+          <div class="kpi-label">Total</div>
+        </div>
+        <div class="kpi ok">
+          <div class="kpi-val" id="kpi-ok">0</div>
+          <div class="kpi-label">Pass</div>
+        </div>
+        <div class="kpi nok">
+          <div class="kpi-val" id="kpi-nok">0</div>
+          <div class="kpi-label">Fail</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gauge -->
+    <div class="gauge-section">
+      <div class="section-title">% Défaut</div>
+      <div class="gauge-bar-wrap">
+        <div class="gauge-bar" id="gauge-bar" style="width:0%"></div>
+        <div class="gauge-val" id="gauge-val">0%</div>
+      </div>
+      <div class="gauge-labels"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+    </div>
+
+    <!-- Scan -->
+    <div class="scan-section">
+      <div class="section-title">Référence scannée</div>
+      <div class="scan-display" id="scan-ref">EN ATTENTE SCAN...</div>
+      <div class="scan-time" id="scan-time">—</div>
+    </div>
+
+    <!-- Infos système -->
+    <div class="sys-info">
+      <div class="section-title">Système</div>
+      <div class="info-row">
+        <span class="info-key">Modèle IA</span>
+        <span class="info-val">CNN v1.0</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Seuil décision</span>
+        <span class="info-val">0.500</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Caméra</span>
+        <span class="info-val">TAGARNO ZIP</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Résolution</span>
+        <span class="info-val">1920×1080</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Statut</span>
+        <span class="badge badge-ok">EN LIGNE</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Précision</span>
+        <span class="info-val">99.39%</span>
+      </div>
+    </div>
+
+    <!-- Boutons -->
+    <div class="action-bar" style="padding:0;border:none;background:transparent;">
+      <button class="btn btn-start" onclick="simulateTest('OK')">▶ TEST OK</button>
+      <button class="btn btn-stop"  onclick="simulateTest('NOK')">■ TEST NOK</button>
+      <button class="btn btn-reset" onclick="resetAll()">↺ RESET</button>
+    </div>
+
+  </div>
+
+  <!-- CENTER -->
+  <div class="panel-center">
+
+    <!-- Result banner -->
+    <div class="result-banner wait" id="result-banner">
+      <div>
+        <div class="result-text" id="result-text">EN ATTENTE</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:4px;letter-spacing:2px;" id="result-sub">Scanner la référence pour démarrer</div>
+      </div>
+      <div class="result-meta">
+        <div class="result-conf" id="result-conf">—</div>
+        <div id="result-ref" style="letter-spacing:1px;">REF: —</div>
+        <div id="result-time">—</div>
+      </div>
+    </div>
+
+    <!-- Images -->
+    <div class="image-zone">
+      <div class="img-panel">
+        <div class="img-header">
+          <span>📷 FLUX CAMÉRA — TAGARNO ZIP</span>
+          <span style="color:var(--green);font-size:10px;">● LIVE</span>
+        </div>
+        <div class="img-body">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="img-placeholder">
+            <div style="font-size:32px;margin-bottom:8px;opacity:0.3;">⬡</div>
+            CAMÉRA — INDEX 1<br>
+            <span style="font-size:10px;">1920 × 1080 px</span>
+          </div>
+        </div>
+      </div>
+      <div class="img-panel">
+        <div class="img-header">
+          <span>🔍 DERNIÈRE CAPTURE ANALYSÉE</span>
+          <span id="cap-status" style="font-size:10px;color:var(--dim);">AUCUNE</span>
+        </div>
+        <div class="img-body" id="cap-zone">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <div class="img-placeholder" id="cap-placeholder">
+            <div style="font-size:32px;margin-bottom:8px;opacity:0.3;">◈</div>
+            EN ATTENTE<br>
+            <span style="font-size:10px;">AUCUNE IMAGE ANALYSÉE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="steps-section">
+      <div class="section-title">Étapes de traitement</div>
+      <div class="steps-grid" id="steps-grid">
+        <div class="step wait"><div class="step-dot"></div>Capture image</div>
+        <div class="step wait"><div class="step-dot"></div>Prétraitement</div>
+        <div class="step wait"><div class="step-dot"></div>Grayscale 64×64</div>
+        <div class="step wait"><div class="step-dot"></div>Inférence CNN</div>
+        <div class="step wait"><div class="step-dot"></div>Classification</div>
+        <div class="step wait"><div class="step-dot"></div>Sauvegarde DB</div>
+        <div class="step wait"><div class="step-dot"></div>Mise à jour dashboard</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel-right">
+    <div class="history-header">⟳ Historique temps réel</div>
+    <div class="history-list" id="history-list">
+      <div style="padding:20px;text-align:center;color:var(--dim);font-size:12px;">Aucune détection</div>
+    </div>
+
+    <div class="chart-section">
+      <div class="section-title">Résultats par heure</div>
+      <div class="mini-chart" id="mini-chart">
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H1</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H2</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H3</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H4</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H5</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H6</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H7</div></div>
+        <div class="bar-wrap"><div class="bar-inner"><div class="bar-ok" style="height:0px"></div><div class="bar-nok" style="height:0px"></div></div><div class="bar-label">H8</div></div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-reset" onclick="exportCSV()" style="flex:2;">⬇ EXPORT CSV</button>
+      <button class="btn btn-reset" onclick="resetAll()">↺</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Clock ──
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toTimeString().slice(0,8);
+    document.getElementById('datedisp').textContent =
+      now.toLocaleDateString('fr-FR');
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── State ──
+  let total=0, okCount=0, nokCount=0;
+  let history = [];
+  let hourData = Array(8).fill(null).map(()=>({ok:0,nok:0}));
+
+  // ── Tab ──
+  function setTab(el) {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  // ── Simulate test ──
+  function simulateTest(result) {
+    const refs = ['ALA20400906G','AWA20200302C','E717978B1260','PRF00005177X'];
+    const ref = refs[Math.floor(Math.random()*refs.length)] + Math.floor(Math.random()*9999);
+    const conf = result === 'OK'
+      ? (0.85 + Math.random()*0.14).toFixed(3)
+      : (0.60 + Math.random()*0.39).toFixed(3);
+
+    // Update scan
+    document.getElementById('scan-ref').textContent = ref;
+    document.getElementById('scan-time').textContent =
+      new Date().toLocaleTimeString('fr-FR');
+
+    // Animate steps
+    animateSteps(result);
+
+    // Update banner
+    setTimeout(()=>{
+      const banner = document.getElementById('result-banner');
+      banner.className = 'result-banner ' + (result==='OK' ? 'pass' : 'fail');
+      document.getElementById('result-text').textContent =
+        result==='OK' ? '✓ PASS' : '✗ FAIL';
+      document.getElementById('result-sub').textContent =
+        result==='OK' ? 'Afficheur conforme — Aucun défaut détecté' : 'Défaut détecté — Afficheur non conforme';
+      document.getElementById('result-conf').textContent = (conf*100).toFixed(1)+'%';
+      document.getElementById('result-ref').textContent = 'REF: '+ref;
+      document.getElementById('result-time').textContent = new Date().toLocaleTimeString('fr-FR');
+      document.getElementById('cap-status').textContent = result;
+      document.getElementById('cap-status').style.color = result==='OK' ? 'var(--green)' : 'var(--red)';
+    }, 1200);
+
+    // Update counters
+    total++; result==='OK' ? okCount++ : nokCount++;
+    updateKPIs();
+
+    // Add to history
+    history.unshift({ref, result, conf, time: new Date().toLocaleTimeString('fr-FR')});
+    if(history.length>50) history.pop();
+    renderHistory();
+
+    // Update hour chart
+    const h = Math.min(7, Math.floor(Math.random()*8));
+    result==='OK' ? hourData[h].ok++ : hourData[h].nok++;
+    renderChart();
+  }
+
+  function animateSteps(result) {
+    const steps = document.querySelectorAll('#steps-grid .step');
+    steps.forEach(s=>{ s.className='step wait'; s.querySelector('.step-dot').style=''; });
+    const delays = [100,300,500,700,900,1100,1300];
+    steps.forEach((s,i)=>{
+      setTimeout(()=>{
+        const cls = (i===steps.length-1 && result==='NOK') ? 'fail' :
+                    (i<steps.length-1 || result==='OK') ? 'done' : 'fail';
+        s.className = 'step '+cls;
+      }, delays[i]);
+    });
+  }
+
+  function updateKPIs() {
+    document.getElementById('kpi-total').textContent = total;
+    document.getElementById('kpi-ok').textContent = okCount;
+    document.getElementById('kpi-nok').textContent = nokCount;
+    const taux = total>0 ? (nokCount/total*100).toFixed(1) : 0;
+    document.getElementById('gauge-bar').style.width = taux+'%';
+    document.getElementById('gauge-val').textContent = taux+'%';
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    if(history.length===0) {
+      list.innerHTML='<div style="padding:20px;text-align:center;color:var(--dim);font-size:12px;">Aucune détection</div>';
+      return;
+    }
+    list.innerHTML = history.slice(0,20).map(h=>`
+      <div class="hist-item">
+        <div class="hist-icon ${h.result.toLowerCase()}">${h.result==='OK'?'✓':'✗'}</div>
+        <div class="hist-info">
+          <div class="hist-ref">${h.ref}</div>
+          <div class="hist-time">${h.time}</div>
+        </div>
+        <div class="hist-conf ${h.result.toLowerCase()}">${(h.conf*100).toFixed(0)}%</div>
+      </div>
+    `).join('');
+  }
+
+  function renderChart() {
+    const max = Math.max(...hourData.map(h=>h.ok+h.nok), 1);
+    const bars = document.querySelectorAll('#mini-chart .bar-inner');
+    hourData.forEach((h,i)=>{
+      if(!bars[i]) return;
+      const okH = Math.round((h.ok/max)*44);
+      const nokH = Math.round((h.nok/max)*44);
+      bars[i].innerHTML = `
+        <div class="bar-nok" style="height:${nokH}px"></div>
+        <div class="bar-ok"  style="height:${okH}px"></div>
+      `;
+    });
+  }
+
+  function resetAll() {
+    total=0; okCount=0; nokCount=0; history=[];
+    hourData = Array(8).fill(null).map(()=>({ok:0,nok:0}));
+    updateKPIs(); renderHistory(); renderChart();
+    document.getElementById('result-banner').className='result-banner wait';
+    document.getElementById('result-text').textContent='EN ATTENTE';
+    document.getElementById('result-sub').textContent='Scanner la référence pour démarrer';
+    document.getElementById('result-conf').textContent='—';
+    document.getElementById('scan-ref').textContent='EN ATTENTE SCAN...';
+    document.getElementById('result-ref').textContent='REF: —';
+    document.getElementById('result-time').textContent='—';
+    document.querySelectorAll('#steps-grid .step').forEach(s=>{s.className='step wait';});
+  }
+
+  function exportCSV() {
+    const rows = [['Référence','Résultat','Confiance','Heure']];
+    history.forEach(h=>rows.push([h.ref,h.result,(h.conf*100).toFixed(1)+'%',h.time]));
+    const csv = rows.map(r=>r.join(',')).join('\n');
+    const blob = new Blob([csv],{type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'detections_'+new Date().toISOString().slice(0,10)+'.csv';
+    a.click();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+════════════════════════════════════════════
+   RAPPORT CNN — DÉTECTION DÉFAUTS 7-SEG
+════════════════════════════════════════════
+
+Images OK   : 550
+Images NOK  : 550
+Train/Val/Test : 794/141/165
+
+Accuracy     : 99.39%
+Precision    : 98.80%
+Recall       : 100.00%
+F1-Score     : 99.39%
+Specificity  : 98.80%
+AUC-ROC      : 1.0000
+
+TP=82  FP=1
+FN=0  TN=82
+
+              precision    recall  f1-score   support
+
+          OK       1.00      0.99      0.99        83
+         NOK       0.99      1.00      0.99        82
+
+    accuracy                           0.99       165
+   macro avg       0.99      0.99      0.99       165
+weighted avg       0.99      0.99      0.99       165
